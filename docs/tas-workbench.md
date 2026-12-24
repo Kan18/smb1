@@ -13,7 +13,7 @@ Use the aligned convention when comparing with the target theorem.
 ## Branch from a movie
 
 Run from the repository root after setting `ROM` and `TAS` as in
-[the build instructions](../README.md#reproduce-the-upper-bound).
+[the build instructions](../README.md#build).
 
 ```sh
 mkdir -p scratch

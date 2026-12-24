@@ -2,3 +2,8 @@ import Smb.Cpu
 import Smb.Nes
 import Smb.Game
 import Smb.Run
+import Smb.Plain
+import Smb.Goal.OneOne
+import Smb.Plan.Mach
+import Smb.Plan.CpuFault
+import Smb.Plan.Replay

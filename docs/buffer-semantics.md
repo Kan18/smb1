@@ -3,7 +3,7 @@
 The level-independent half of replacing `NoOverflow`: what the ROM does to VRAM buffer 1 (`$0300` offset, data
 from `$0301`) and buffer 2 (`$0340`, from `$0341`). The local record proofs
 can be reused across levels. Each level still has to establish record values,
-event rates, and the effect of any misplaced writes. The plan, and why it's split this way, is in [lower-bound-1-1.md](lower-bound-1-1.md#vram-buffer-corruption).
+event rates, and the effect of any misplaced writes. What an overflow can do is in [memory-corruption.md](memory-corruption.md).
 Lean is in [`lean/Smb/Buffer`](../lean/Smb/Buffer).
 
 ## How the records are stated

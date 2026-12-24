@@ -8,7 +8,7 @@
 // `PlayerCtrlRoutine` (`$B0E9`) in normal play (`$0E` = 8, overworld): no swimming, size change or jumpspring, the
 // Y speed in -$40..$3F, the tail's copy of last frame's on-screen X in `$0755` (against the RAM at that frame's
 // return into the engine, `$AF01`) and the side-collision timer still running where the impede set it.
-// It also counts the frames `FramesBound.Odd` excludes: ending inside a player call, or with two calls.
+// It also counts the odd frames: ending inside a player call, or with two calls.
 // With RUNS: from each TAS frame F0..F1 in steps of 10, RUNS random runs of LEN frames, as `entry_check` does.
 typedef struct { long visits, swim, size, spring, yspd, copy, copyInj, timer, noAf01, frames, lag, twice; } Count;
 static unsigned char last[0x800]; static int haveLast;

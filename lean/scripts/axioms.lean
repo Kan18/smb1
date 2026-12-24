@@ -1,5 +1,5 @@
+import Smb.Level.OneOneExact
 import Smb.LocalBound.HorizontalDistance
-import Smb.Goal.OneOne
 import Smb.Routine.FrameRun
 import Smb.UpperBound
 import Smb.Routine.HorizontalLimitNes
@@ -16,6 +16,8 @@ import Smb.Routine.FloorReach
 import Smb.Routine.HammerBro
 import Smb.Routine.FrameClose
 import Smb.Routine.PpuBoot
+#print axioms Smb.Level.any_1943
+#print axioms Smb.Level.exact_1943
 #print axioms Smb.upper_bound
 #check @Smb.upper_bound
 #print axioms Smb.Routine.moveObjectHorizontally_nes
@@ -45,12 +47,6 @@ import Smb.Routine.PpuBoot
 #print axioms Smb.LocalBound.HorizontalDistance.minimum_frames
 #print axioms Smb.LocalBound.HorizontalDistance.first_surface_checkpoint
 
-#print axioms Smb.Goal.oneOne_of_deps
-#print axioms Smb.Goal.speed_grab
-#print axioms Smb.Goal.launch_grab
-#print axioms Smb.Goal.tas_milestones
-#print axioms Smb.Goal.exitBound_tight
 #print axioms Smb.Routine.Launch.launch_run
 #print axioms Smb.Routine.Launch.frame0_side_launch_nes
 #print axioms Smb.Routine.FrameRun.finv_run
-#print axioms Smb.Goal.high_grab_witness

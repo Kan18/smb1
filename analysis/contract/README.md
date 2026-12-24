@@ -5,14 +5,15 @@ handler, the player, enemies, the engine tail, the area parser, and the
 closing path back to the handler. Each region has entry conditions, a list
 of tracked memory values, and exits. The checked Lean configurations
 are in `Smb/Play*Data.lean`. [`PlayCycle`](../../lean/Smb/Routine/PlayCycle.lean)
-links them. [World 1-1](../../docs/lower-bound-1-1.md) explains the conditions
-still needed to enter and use the cycle on every route.
+links them. [The first plan for 1-1](https://github.com/Kan18/smb1/blob/48e7b4263e564c1539bc90fb582efe32f6bfd2da/docs/lower-bound-1-1.md) explains the conditions
+for entering and using the cycle. The proof of World 1-1 uses other checks, see
+[docs/proof.md](../../docs/proof.md).
 
 ## Start from the checked configurations
 
 Build `smbabs` with `lake build smbabs` inside `lean/`. Run these commands
 from the repository root with the cartridge from the
-[build instructions](../../README.md#reproduce-the-upper-bound).
+[build instructions](../../README.md#build).
 
 ```sh
 python3 analysis/contract/prot_probe.py scratch/play-regions

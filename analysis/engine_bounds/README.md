@@ -16,7 +16,7 @@ the checker verifies.
 
 ## Explore a region
 
-Supply `ROM` as in the [build instructions](../../README.md#reproduce-the-upper-bound).
+Supply `ROM` as in the [build instructions](../../README.md#build).
 
 ```sh
 (cd lean && lake build smbabs)

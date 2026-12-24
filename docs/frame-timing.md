@@ -57,8 +57,7 @@ and `T` the time left on the clock at the grab.
 The 324-frame music floor is measured. The walk duration depends on grab
 height and level geometry. A grab at Y = 165–167 can cause an immediate wall
 collision as the castle walk begins, cutting it to one or two frames.
-The target uses this in 8-2. [World 1-1](lower-bound-1-1.md#flag-height-and-the-frame-rule)
-describes the remaining reachability question there.
+The target uses this in 8-2. In World 1-1 it does not help: the [proof](proof.md) covers every grab.
 
 ## Frame-rule margins
 

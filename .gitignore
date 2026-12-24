@@ -5,6 +5,8 @@
 
 # Generated Lean inputs. Regenerate with lean/scripts/gen_data.py.
 /lean/Smb/Data/
+/lean/Smb/Exec/Play/RomData.lean
+/lean/Smb/Exec/Game/TasData.lean
 
 # Build products and replay output.
 /lean/.lake/
@@ -26,5 +28,9 @@ __pycache__/
 *.pyc
 .DS_Store
 
-# Local investigations.
+# Local investigations, build slots.
 /scratch/
+/local/
+
+# Programs built by tools/sum/gen/build.sh.
+/tools/sum/gen/.build/

@@ -1,60 +1,49 @@
-I wanted to see if Claude/GPT could produce a formal proof of whether the SMB1 TAS is optimal. AI agents worked on a bunch of Lean theorems about the game, but it didn't really produce anything super interesting yet. Note that the rest of the README and the repo is AI-generated and I haven't reviewed it thoroughly myself.
+I wanted to see if Claude/GPT could produce a formal proof of whether the SMB1 TAS is optimal. Note that the rest of the README and the repo is AI-generated and I haven't reviewed it thoroughly myself.
 
 # Super Mario Bros. TAS optimality
 
-This project studies whether any sequence of controller inputs can beat
-[HappyLee's warps TAS of the original NES game](https://tasvideos.org/1715M).
-Lean runs the original cartridge code in an executable NES model. The C
-implementation supports replay, inspection, and search.
+**World 1-1 cannot be left in fewer than 1,943 frames from power-on, and the TAS does it in 1,943.** This is proved in [Lean](https://lean-lang.org) against the code of the original cartridge, for every sequence of controller inputs: any route, dying,
+pausing, running out of time, waiting in the menu.
 
-The recorded inputs reach final-castle victory in **17,866 frames** in the model. This gives an upper bound. The minimum time for the full game
-and for World 1-1 remains open. From the exact state three frames before this
-run's victory, Lean separately proves that three frames are necessary and that
-neutral input suffices. See [the replay theorem](lean/Smb/UpperBound.lean) and
-[the fixed-state result](lean/Smb/LocalBound.lean).
+- [`any_1943`](lean/Smb/Level/OneOneExact.lean): no input shorter than 1,943 frames leaves World 1-1.
+- [`exact_1943`](lean/Smb/Level/OneOneExact.lean): with the recorded run, 1,943 is exactly the minimum.
 
-The run starts from the model's power-on state followed by one soft reset. One
-controller-1 byte is supplied per frame, including simultaneous Left and Right.
-Controller 2 is idle and there are no further resets. The first blank movie
-frame is dropped to align startup. Victory means the model's RAM shows victory
-mode in World 8-4 at a frame boundary. See [The NES model and finish condition](docs/model.md)
-for hardware coverage and how this timing relates to other possible endpoints.
+The recording is [HappyLee's warps TAS](https://tasvideos.org/1715M). Whether it is the fastest way through the whole game is open, and so is every level after 1-1.
 
-## Reproduce the upper bound
+## What is assumed
 
-Use Python 3.10 or later and Lean through Elan. The version is pinned in
-[`lean/lean-toolchain`](lean/lean-toolchain). The C tools also need a C compiler
-and Make. Supply these two inputs locally:
+- **No buffer overflow (`NoOverflow`).** The theorem is about inputs that keep the fill levels of the game's two picture buffers within their limits. The game can break these limits, so this is a real gap. [What an overflow does](docs/memory-corruption.md)
+- **The model of the console.** [`Nes.lean`](lean/Smb/Nes.lean) and [`Cpu.lean`](lean/Smb/Cpu.lean) say what an NES does. That a real console does the same is not proved. The run starts at power-on followed by one soft reset, with one byte of controller 1
+  a frame and controller 2 idle. Where the model does not know what the hardware does, a guard trips. The theorem includes that no guard in the processor's part trips before frame 1,943. The guards about the exact timing of the picture unit are left out. [More about the model](docs/model.md)
+- **Lean's compiler.** The proof rests on about 8,800 finite computations, run as compiled code by `native_decide` or checked from a SAT certificate by `bv_decide`. It has no `sorry` and no axiom of its own.
+- **Not checked yet:** a build of the whole proof from nothing, in one go, has not been run to the end.
 
-- Your `Super Mario Bros. (World).nes`, with PRG+CHR MD5 `8e3630186e35d477231bf8fd50e54cdd`.
-- `happylee-supermariobros,warped.fm2` from [publication #1715](https://tasvideos.org/1715M).
+## The whole game
 
-From the repository root, with the movie saved under `downloads/tas1715/`, run the following.
+In frame 17,866 the TAS has beaten the game in the model ([`upper_bound`](lean/Smb/UpperBound.lean)). **It is not the fastest way to end the game if both controllers may be used.** In December 2026 runs appeared that overflow a picture buffer in 2-1, make the game jump
+into its own memory and reach World 8 from there. [How they work](docs/memory-corruption.md#runs-that-end-the-game-early). A theorem about the whole game has to say whether it allows this.
+
+## Build
+
+You need [elan](https://github.com/leanprover/elan), Python 3.10 or later, a C compiler and Make, and two files that are not in the repository:
+
+- `Super Mario Bros. (World).nes`, with PRG+CHR MD5 `8e3630186e35d477231bf8fd50e54cdd`, in this folder.
+- `happylee-supermariobros,warped.fm2` from [publication #1715](https://tasvideos.org/1715M), under `downloads/tas1715/`.
 
 ```sh
 ROM='Super Mario Bros. (World).nes'
 TAS='downloads/tas1715/happylee-supermariobros,warped.fm2'
 python3 lean/scripts/gen_data.py "$ROM" "$TAS" lean/Smb/Data
-(cd lean && lake build Smb.UpperBound)
+scripts/build.sh                                # the model, the statements, the replay of 1-1: a minute or two
+scripts/build.sh Smb.Level.OneOneExact          # the proof
 ```
 
-The generator validates the cartridge and movie inputs. It creates
-`Rom.lean`, `Tas.lean`, and `ProofRom.lean` in the ignored `lean/Smb/Data/`
-directory. Proofs specify cartridge excerpts by CPU address and byte count.
-Regenerate these files after adding or changing an excerpt reference.
+The proof is about 2,200 files and takes many hours; some files need several GB of memory each. `LEAN_MAX_JOBS` says how many compilers may run at once (4 if not set). Smaller things to build: `Smb.UpperBound` replays the whole TAS, `Smb.Bound.SweepResult` proves that control comes in frame 195
+at the earliest, `Smb.LocalBound` that nothing is faster from three frames before the end.
 
-The `native_decide` proof evaluates the compiled Lean model and relies on
-Lean's compiler as well as its kernel.
+`gen_data.py` checks both files and writes every piece of the cartridge or the movie that the proofs need. The proofs name excerpts of the cartridge by address and length (`smbPrg% 0xB0E9 66`), so run it again after adding one.
 
-For the three-frame result, run `lake build Smb.LocalBound` inside `lean/`.
-The proof covers all 256 controller-1 bytes on each tested frame from the
-specified state. For the wider set of local proofs, run `lake build`. Some
-modules recompute large bounds tables. Build an individual module when working
-on one section of the game. The [axiom audit](lean/scripts/axioms.lean) covers
-selected theorems and can be run with `lake env lean scripts/axioms.lean` after
-building their imports.
-
-## Replay and investigate
+## Replay
 
 ```sh
 make -C emu
@@ -62,30 +51,21 @@ emu/replay "$ROM" "$TAS" --tas-startup
 emu/movieinfo "$ROM" "$TAS"
 ```
 
-The C report uses zero-based frame indices, so the first victory is at index
-17,865. `movieinfo` reports the movie's level transitions, deaths, and victory.
-For the same replay in Lean, build `smbcheck` and use its `dump-tas` command:
+The C emulator follows the Lean model and is much faster. [The input workbench](docs/tas-workbench.md) shows how to branch from a movie and how to take pictures.
 
-```sh
-(cd lean && lake build smbcheck)
-mkdir -p scratch
-lean/.lake/build/bin/smbcheck dump-tas scratch/tas.ram
-```
+## Where things are
 
-- [World 1-1 proof plan](docs/lower-bound-1-1.md) describes the route argument,
-  established bounds, and open cases.
-- [The bounds checker](analysis/engine_bounds/README.md) and
-  [player region tools](analysis/contract/README.md) show how to extend proofs
-  to more code paths.
-- [Frame timing](docs/frame-timing.md), [buffer semantics](docs/buffer-semantics.md),
-  and [later levels](docs/later-levels.md) record the ROM behavior that affects
-  the timing argument.
-- [The input workbench](docs/tas-workbench.md) covers short continuations,
-  screenshots, and searches for better routes.
+| | |
+|---|---|
+| [How the proof works](docs/proof.md) | the statement, the parts, where each is |
+| [The 32 levels](docs/levels.md) | how close the best known play is to the next frame rule in each, and what a proof has to deal with |
+| [Memory corruption](docs/memory-corruption.md) | overflows, the runs that use them, and what they mean for a theorem |
+| [Later levels](docs/later-levels.md), [frame timing](docs/frame-timing.md), [buffer semantics](docs/buffer-semantics.md), [buffer cell map](docs/buffer-cell-map.md) | facts about the game |
+| [lean/Smb](lean/Smb) | the model (`Nes`, `Cpu`, `Game`), the statement (`Goal`, `Plan`), the console's side (`Hardware`, `Boot`), the checker (`Sum`, `Abs`), the levels (`Level`, `Bound`), single routines (`Routine`, `Buffer`, `Sim`) |
+| [tools](tools/README.md), [analysis](analysis) | programs that make the tables which Lean checks, search for routes, and test guesses. Nothing in them is trusted |
+
+An earlier and unfinished attempt at 1-1 is in [the repository's first commit](https://github.com/Kan18/smb1/tree/48e7b4263e564c1539bc90fb582efe32f6bfd2da).
 
 ## License
 
-The original project code and documentation are available under the
-[MIT License](LICENSE). The cartridge ROM, TAS movie, and generated files
-containing their data are supplied or produced locally and are outside the
-scope of this license.
+The original project code and documentation are available under the [MIT License](LICENSE). The cartridge ROM, TAS movies, and generated files containing their data are supplied or produced locally and are outside the scope of this license.

@@ -6,7 +6,7 @@ It keeps a limited number of promising states per frame and can export
 a full movie after verifying the candidate with ordinary replay.
 
 From the repository root, with `ROM` and `TAS` set as in the
-[build instructions](../../README.md#reproduce-the-upper-bound):
+[build instructions](../../README.md#build):
 
 ```sh
 mkdir -p scratch

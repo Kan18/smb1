@@ -1,8 +1,8 @@
 # Inspecting World 1-1
 
 `milestones.c` prints changes of phase, position, and timer state on an
-aligned movie. Use it with the milestones in the
-[1-1 proof plan](../../docs/lower-bound-1-1.md).
+aligned movie. Compare it with the route table in
+[how the proof works](../../docs/proof.md).
 
 ```sh
 mkdir -p scratch

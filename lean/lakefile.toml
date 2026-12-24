@@ -1,71 +1,133 @@
 name = "smb"
-version = "0.1.0"
-defaultTargets = ["Smb", "SmbData", "SmbMovies", "SmbGen", "Smb.UpperBound", "Smb.RefineRun", "Smb.FrameReuse", "Smb.Routine.FreshJump", "Smb.SymRun", "Smb.Routine.MoveObjectHorizontallyNes", "Smb.Routine.MoveObjectHorizontallyAlias", "Smb.Routine.ImposeGravityNes", "Smb.Routine.ImposeGravityOverflow", "Smb.Routine.ImposeGravityTas", "Smb.Routine.JumpStart", "Smb.Routine.MovePlayerVertically", "Smb.Routine.ImposeFriction", "Smb.Routine.MovePlayerHorizontally", "Smb.Routine.JumpSwimSub", "Smb.Routine.BlockBuffer", "Smb.Routine.Landing", "Smb.Routine.FloorClip", "Smb.Routine.FloorReach", "Smb.Routine.XPhysics", "Smb.Routine.FallingSub", "Smb.Routine.AnimSpeed", "Smb.Routine.AnimSpeedTas", "Smb.Routine.OnGround", "Smb.Routine.Climbing", "Smb.Routine.PhysicsCall", "Smb.Routine.GroundFrame", "Smb.Routine.WalkOff", "Smb.Routine.Jumpspring", "Smb.Routine.Lift", "Smb.Routine.SummaryCheck", "Smb.Routine.MovementSubs", "Smb.Routine.Scroll", "Smb.Routine.PlayerAux", "Smb.Routine.SideCheck", "Smb.Routine.FootCheck", "Smb.Routine.Stomp", "Smb.Routine.LandPlyr", "Smb.Routine.Firebar", "Smb.Routine.Impede", "Smb.Routine.HammerBro", "Smb.Routine.HeadBump", "Smb.Routine.All", "Smb.LocalBound.HorizontalDistance", "Smb.Goal.OneOne", "Smb.Goal.StartRun", "Smb.Goal.ExitRun", "Smb.Goal.FrameContract", "Smb.Goal.OpenFloor", "Smb.Goal.LaunchRun", "Smb.Routine.PlayPlayer", "Smb.Goal.PlayCycleSupported", "Smb.Goal.PlayCycleWitness", "Smb.Movement.JumpBand", "Smb.Buffer.NmiClear", "Smb.Buffer.StatusRecord", "Smb.Buffer.BlockRecord", "Smb.Buffer.PaletteRecord", "Smb.Buffer.StatusUpdate", "Smb.Buffer.SetupRecord", "Smb.Buffer.Renderer.ExactMoveStore", "Smb.Buffer.Renderer.GeneralAddressClasses", "Smb.Buffer.RenderAttribute", "Smb.Buffer.ColumnEnds", "Smb.Buffer.Window", "Smb.Buffer.Digits.DigitInvariant", "Smb.Buffer.ScheduleRom", "Smb.Routine.HeadHit", "Smb.Routine.FrameCollision", "Smb.Routine.PlayerSplit", "Smb.Routine.PlayLinks", "Smb.Routine.XInvNext", "Smb.Routine.PlayerBlock", "Smb.Routine.PlayKeep", "Smb.Routine.PlayerCtrlLink", "Smb.Routine.PlayerJoin", "Smb.Routine.FrameChain", "Smb.Routine.FrameCalls", "Smb.Routine.FramesBound", "Smb.Goal.ExitRunCycle", "Smb.Goal.LaunchRunCycle", "Smb.Routine.PlayKeepList", "Smb.Routine.FramesLaunch", "smbcheck"]
+version = "0.2.0"
+defaultTargets = ["SmbBase", "Smb", "SmbMovies", "SmbPlan"]
 
 # Lake assigns each module to the *last* library below that claims it.
+#
+# Only the libraries in `defaultTargets` (the model, the statements and the replay checks) are built by a
+# bare `lake build`. Build anything else by module name, for example `lake build Smb.Level.OneOneExact`.
 
 [[lean_lib]]
 name = "Smb"
-# The model: compiled to native code so `native_decide` runs it at native speed.
+# Everything that runs and is not claimed below: the model, the machine with a device, the
+# goal's predicates and the replay helpers (see `Smb.lean`). Compiled to native code so that
+# `native_decide` runs them at native speed. A precompiled library below cannot refer to a
+# *constant* of this one (Lake loads this one after it); functions are fine.
 precompileModules = true
 
 [[lean_lib]]
 name = "SmbData"
-# The abstract vertical model, compiled for `native_decide` (a 2.5M-state search). A library of
-# its own because every module importing a precompiled library's module depends on that
-# library's whole shared object: kept out of `Smb`, it changes without rebuilding the routine
-# proofs.
+# The movement models, compiled for `native_decide`.
 roots = []
 globs = ["Smb.Vertical", "Smb.Movement.Model", "Smb.Movement.Vertical", "Smb.Movement.Terrain"]
 precompileModules = true
 
 [[lean_lib]]
 name = "SmbMovies"
-# Movie data and checks run on movies. Not compiled: their per-frame work is `NES.frame`,
-# already native in `Smb`, so the interpreted loop around it costs nothing; and a separate
-# precompiled library could not refer to `Smb`'s constants (Lake loads `Smb` after it).
-# Regenerating movie data rebuilds only these modules' importers.
+# Movie data. Not compiled: regenerating it rebuilds only its importers.
 roots = []
 globs = ["Smb.Data.Tas", "Smb.Tas", "Smb.Certificates"]
 
 [[lean_lib]]
 name = "SmbTactics"
-# Symbolic-execution tactics and simprocs, and what they import: compiled so they run natively.
+# The symbolic-execution tactics and simprocs: compiled so they run natively. `Smb.Plain` is in
+# `Smb`, because `Smb.Plan.Mach` is built on it.
 roots = []
-globs = ["Smb.Plain", "Smb.Simprocs", "Smb.Symbolic", "Smb.StepGen", "Smb.StepLemmas", "Smb.StepLemmas.+", "Smb.SymRun"]
+globs = ["Smb.Simprocs", "Smb.Symbolic", "Smb.StepGen", "Smb.StepLemmas", "Smb.StepLemmas.+", "Smb.SymRun"]
 precompileModules = true
 
 [[lean_lib]]
 name = "SmbGen"
-# The summary generator and the generated ROM excerpt macros. Changing these rebuilds
-# their importers. The heavy work in sym_summary is simp and bv_decide, which run natively.
+# The summary generator (`sym_summary`) and the generated macros for excerpts of the cartridge. Not compiled.
 roots = []
 globs = ["Smb.Summary", "Smb.Data.ProofRom"]
+
+[[lean_lib]]
+name = "SmbPlan"
+# The statements, their assembly and the replay checks. Not compiled to C.
+roots = []
+globs = ["Smb.Plan.Interface", "Smb.Plan.Assembly", "Smb.Plan.Check", "Smb.Plan.RelModel"]
 
 [[lean_lib]]
 name = "SmbProofs"
 # Theorems only. Not compiled to C: `bv_decide` embeds its SAT certificates as auxiliary
 # definitions, and compiling those produced gigabytes of C for a single routine.
+# The first line is facts about single routines and the movement model, the second the proof for whole levels.
 roots = []
-globs = ["Smb.Movement.Launch", "Smb.Movement.LaunchCheck", "Smb.Refine", "Smb.RefineExec", "Smb.RefineRun", "Smb.FrameReuse", "Smb.UpperBound", "Smb.Routine.+", "Smb.LocalBound", "Smb.LocalBound.+", "Smb.Goal.+", "Smb.Buffer.+"]
+globs = ["Smb.Movement.Launch", "Smb.Movement.LaunchCheck", "Smb.Refine", "Smb.RefineExec", "Smb.RefineRun", "Smb.FrameReuse", "Smb.UpperBound", "Smb.Routine.+", "Smb.LocalBound", "Smb.LocalBound.+", "Smb.Buffer.+",
+  "Smb.Level.+", "Smb.Mach.+", "Smb.Slice.+", "Smb.Boot.+", "Smb.Hardware.+", "Smb.Sim.+", "Smb.Model.+", "Smb.Bound.+"]
 
 [[lean_lib]]
 name = "SmbBase"
-# The registers, below everything. Its own library because every module importing a precompiled library's
-# module depends on that library's whole shared object: `Smb` must not depend on the checker's.
+# The registers, below everything.
 roots = []
 globs = ["Smb.Regs"]
 precompileModules = true
 
 [[lean_lib]]
 name = "SmbAbs"
-# The checker for state descriptions and the fixpoint that computes tables for it, run natively by `native_decide`.
+# The checker for state descriptions and the fixpoint that computes tables for it.
 roots = []
 globs = ["Smb.Abs.+"]
 precompileModules = true
 
-# Keep new general-play certificates out of SmbAbs's shared library, so adding
-# or changing their data does not invalidate every existing routine proof.
+[[lean_lib]]
+name = "SmbExec"
+# Executable definitions of the game-side functions (the model's cells, the play functions, the
+# step, the generated `Ok`), with no proofs: compiled so that `native_decide` and the tests run
+# them at native speed. Nothing here may import a module with `bv_decide` proofs. The proof
+# modules import these and prove things about them.
+roots = []
+# Listed one by one: a library links every module its globs match, so a glob that also matched
+# the step or the game's files would put them in this dylib as well (Lake then reports a build
+# cycle). A new file under `Smb/Exec/Play` must be added here.
+globs = ["Smb.Exec.Play.Ram", "Smb.Exec.Play.Routine", "Smb.Exec.Play.RomData", "Smb.Exec.Play.Cart", "Smb.Exec.Play.Move", "Smb.Exec.Play.GameTimer", "Smb.Exec.Play.Copies", "Smb.Exec.Play.Ctrl", "Smb.Exec.Play.Pause", "Smb.Exec.Play.Timers", "Smb.Exec.Play.Gfx"]
+precompileModules = true
+
+# A module that imports anything from a compiled library depends on that library's whole dylib
+# (the "import dynlibs" entry of its build trace), so an edit to one module of the library
+# rebuilds every importer of any of its modules. The step and the game's files change often and
+# the per-function files under `Smb.Exec.Play` do not, so they are three libraries: an edit to
+# the step rebuilds only what imports the step, and an edit under `Smb.Exec.Game` only what
+# imports those. Lake loads the dylibs in the order the importer's imports first reach them, so
+# a file that imports from `Smb.Exec.Game` must not list a module without imports (`TasData`)
+# before one that reaches `Smb.Exec.Play`.
+
+[[lean_lib]]
+name = "SmbExecStep"
+roots = []
+globs = ["Smb.Exec.Play.Step"]
+precompileModules = true
+
+[[lean_lib]]
+name = "SmbExecGame"
+roots = []
+globs = ["Smb.Exec.Game.+"]
+precompileModules = true
+
+# Compile the small-room dynamic program so its native_decide certificate
+# evaluates the range and coin transitions in machine code at each layer.
+[[lean_lib]]
+name = "SmbRoomSearch"
+roots = []
+globs = ["Smb.Model.Game.BonusRoomData", "Smb.Bound.BonusRoom", "Smb.Bound.BonusRangeDPShift", "Smb.Bound.BonusRangeDP", "Smb.Bound.BonusFaithDP"]
+precompileModules = true
+
+[[lean_lib]]
+name = "SmbRoomLayers"
+# The bonus room's search as an invariant of the frames, compiled for `native_decide` like the one above.
+roots = []
+globs = ["Smb.RoomSearch"]
+precompileModules = true
+
+[[lean_lib]]
+name = "SmbSum"
+# The solver and the checker for box tables where a call is one step. Compiled like `SmbAbs`.
+roots = []
+globs = ["Smb.Sum.Solve", "Smb.Sum.Check"]
+precompileModules = true
+
+# Region tables for single routines, each in its own library so that a new one does not rebuild the others.
 [[lean_lib]]
 name = "SmbPlay"
 roots = []
@@ -96,14 +158,6 @@ roots = []
 globs = ["Smb.PlayFrameData"]
 precompileModules = true
 
-[[lean_exe]]
-name = "smbcheck"
-root = "Main"
-
-[[lean_exe]]
-name = "smbabs"
-root = "AbsMain"
-
 [[lean_lib]]
 name = "SmbHeadHit"
 roots = []
@@ -128,3 +182,14 @@ roots = []
 globs = ["Smb.PlayerCtrlData", "Smb.CollisionBoundsData"]
 precompileModules = true
 
+[[lean_exe]]
+name = "smbsum"
+root = "SumMain"
+
+[[lean_exe]]
+name = "smbabs"
+root = "AbsMain"
+
+[[lean_exe]]
+name = "smbcheck"
+root = "Main"

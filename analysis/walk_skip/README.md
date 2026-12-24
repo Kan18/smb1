@@ -15,6 +15,5 @@ edit the starting state, which is useful for isolating a mechanism.
 See the command usage in [`ws.c`](ws.c).
 
 The searches restrict the frontier and merge states by selected player
-bytes. A failure leaves open whether the walk skip can be reached.
-[World 1-1](../../docs/lower-bound-1-1.md#flag-height-and-the-frame-rule)
-states the outstanding proof obligation.
+bytes, so a failure proves nothing. That the walk skip cannot come early
+enough in World 1-1 is part of [the proof](../../docs/proof.md).

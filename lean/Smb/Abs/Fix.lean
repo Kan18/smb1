@@ -91,6 +91,8 @@ structure Cfg where
   boundWiden : Nat := 1000000
   /-- Code that needs no precision: widen after a few joins, which saves most of the revisits. -/
   widenFast : UInt16 → Bool := fun _ => false
+  /-- Cells the widening never drops (it only joins them). Untrusted: `checkM` checks the result. -/
+  noWiden : UInt16 → Bool := fun _ => false
   /-- Which box to step next: 0 the lowest PC, 1 the first discovered, 2 the last pushed. -/
   order : Nat := 0
   /-- The full NES: hardware accesses are steps, as in `checkN`. -/
@@ -201,9 +203,11 @@ def Box.same (a b : Box) : Bool :=
   a.a.same b.a && a.x.same b.x && a.y.same b.y && a.p.same b.p &&
   a.cells.length == b.cells.length && (a.cells.zip b.cells).all fun (u, v) => u.1 == v.1 && u.2.same v.2
 
-/-- Remove popped stack cells. -/
-def pruneStack (s : UInt8) (c : Cells) : Cells :=
-  c.filter fun e => !(0x100 ≤ e.1 && e.1 ≤ 0x100 + s.toUInt16)
+/-- Remove popped stack cells, except cells the configuration pins: a pinned cell cannot be
+written without an alarm, so its box entry stays exact (`$110+X` for
+`FloateyNumbers`). The checker does no pruning, so this changes only which tables are generated. -/
+def pruneStack (pin : UInt16 → Bool) (s : UInt8) (c : Cells) : Cells :=
+  c.filter fun e => pin e.1 || !(0x100 ≤ e.1 && e.1 ≤ 0x100 + s.toUInt16)
 
 def hex (n : Nat) (w : Nat := 4) : String :=
   let d := Nat.toDigits 16 n
@@ -559,7 +563,7 @@ def stepBox (cfg : Cfg) (b : Box) : Out := Id.run do
         x := if rdX then acc.x.toVS else b.x,
         y := if rdY then acc.y.toVS else b.y,
         p := acc.p.toVS,
-        cells := if acc.s == b.s then cells else pruneStack acc.s cells,
+        cells := if acc.s == b.s then cells else pruneStack cfg.pin acc.s cells,
         ctx := match k with
           | .jsr => b.s.toUInt16 :: (pc + 2) :: b.ctx
           | _ => if acc.s.toNat > b.s.toNat then ctxPop acc.s b.ctx else b.ctx }
@@ -717,7 +721,7 @@ partial def fixpoint (cfg0 : Cfg) (entry : List Box) : Result := Id.run do
                          x := if j.x.same old.x then j.x else .top,
                          y := if j.y.same old.y then j.y else .top,
                          cells := j.cells.filter fun e =>
-                           (0x100 ≤ e.1 && e.1 ≤ 0x1FF) || (old.cells.any fun d => d.1 == e.1 && d.2.same e.2) }
+                           (0x100 ≤ e.1 && e.1 ≤ 0x1FF) || cfg.noWiden e.1 || (old.cells.any fun d => d.1 == e.1 && d.2.same e.2) }
               else j
             boxes := boxes.insert nk j
             let nid := ids.getD nk 0

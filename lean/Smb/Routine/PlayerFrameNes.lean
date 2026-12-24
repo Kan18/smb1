@@ -1,3 +1,4 @@
+import Smb.Sim.Bgc.Call
 import Smb.Summary
 import Smb.Routine.PlayerFrame
 import Smb.RefineRun
@@ -83,7 +84,7 @@ summary_regs chkFoot
 theorem footCheck_bad_pass (y sp : UInt8) (ram prg : UInt16 → UInt8) (bad : Bool) :
     footCheck_bad y sp ram prg bad = bad := by
   delta footCheck_bad
-  simp only [chkFoot_bad_eq]
+  simp only [Smb.Sim.Bgc.chkFoot_bad_eq]
   bv_decide (config := { enums := false })
 
 theorem frame0_side_no_bad (sp : UInt8) (ram prg : UInt16 → UInt8) : frame0_side_bad sp ram prg = false := by

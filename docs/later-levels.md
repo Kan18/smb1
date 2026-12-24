@@ -1,5 +1,9 @@
 # Extending the proof beyond World 1-1
 
+A table of all 32 levels, and what the shared Lean files take for granted
+about each, is in [levels.md](levels.md). This page has more general facts
+about the game.
+
 A whole-game proof will need bounds for ordinary movement and for the
 transitions that can change position, control, or destination. The checked
 regions used in 1-1 have level-specific entry and memory constraints.
@@ -8,7 +12,7 @@ regions used in 1-1 have level-specific entry and memory constraints.
 
 | 1-1 assumption or proof scope | Later-level obligation |
 |---|---|
-| Buffer 1 offset at most `$34` | The TAS reaches 67 in 4-1 and 8-2. Reason about which buffer records can overlap live state and when |
+| Buffer 1 offset at most `$34` | The TAS reaches 67 in 4-1 and 8-2, and the last bytes stay in `$0340` to the end of the level. Reason about which buffer records can overlap live state and when |
 | No vine, exits at `$B93E` | Vines occur on the route. Bound `$0398`, the index for the store at `$B93E`, and cover climbing and dismount movement |
 | Limited enemy IDs and slots | Cover frenzy, platforms and Bowser. High bits in slot flags select the parent path at `$D741` |
 | Parser state follows the area's forward chain | In castles, `ExecGameLoopback` can rewind the player, camera and parser by four pages. Account for a graph of parser states |
@@ -115,19 +119,8 @@ columns 9–15 interesting because a block record can supply those offset
 values. See [the sweep](../analysis/buffer/sweep_0340_12.c) and
 [record formulas](buffer-semantics.md).
 
-One way to overwrite the block-object index needs the head-hit record
-to start at exactly offset 62. The proposed alignment is four 14-byte
-score/coin records plus the six-byte timer record. The head-hit cooldown
-uses `$0784` (set to `$10`). A proof using it needs to cover every writer
-and account for the intervening updates. A power-up or injury delays the
-next controllable hit. The parser and coin pickup schedule also constrain
-when the corrupted offset will survive to a render.
-
-The unresolved cases include ceiling rows near columns 40–47, 56–63,
-72–79, 88–92 and 105–111. At 41–42, side collisions can hold the camera
-far enough back to keep Goomba 29 on screen while the earlier Koopa pair
-has spawned. An input experiment reached the ceiling hit with that camera
-position. Aligning the payouts, coin, timer and parser phase remains open.
-[`screen_x_beam.c`](../analysis/buffer/screen_x_beam.c) searches for these
-camera setups from a supplied checkpoint. A legal replay reaching the
-complete overwrite and gaining time has not been established here.
+A legal movie does it in 1-2 since December 2026, and another in 3-2: four
+14-byte award records and the six-byte timer put the record of a struck
+brick at exactly offset 62. See [memory corruption](memory-corruption.md).
+So "`$03EE` is 0 or 1" is no invariant there. A proof for 1-2 has to exclude
+such a run or show that it comes too late.

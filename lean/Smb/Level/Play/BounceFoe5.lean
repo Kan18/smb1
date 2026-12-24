@@ -1,0 +1,11 @@
+import Smb.Level.Play.BounceFoes
+
+/-! # The checks of slot 5's turn in `passing`: its enemy and its number (see `BounceFoes`) -/
+namespace Smb.Level.Play.Bounce
+
+set_option maxRecDepth 100000 in
+theorem foe5_ok : foeOk 5 = true := by native_decide
+theorem num5_ok : numOk numHints 5 (numCases 5) = true := by native_decide
+theorem score5_ok : numOk scoreHints 5 (scoreCases 5) = true := by native_decide
+
+end Smb.Level.Play.Bounce

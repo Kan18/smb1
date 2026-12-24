@@ -53,6 +53,7 @@ structure C where
   nes : Bool := false
   frame : Bool := false
   widen : List (Nat × Nat) := []
+  noWiden : List (Nat × Nat) := []
   watch : List (Nat × Nat) := []
   fastTop : Bool := false
   boundWiden : Nat := 1000000
@@ -110,6 +111,7 @@ private def parseUnchecked (txt : String) : C := Id.run do
     | "gwiden" :: n :: _ => c := { c with boundWiden := hx n }
     | "order" :: n :: _ => c := { c with order := hx n }
     | "widen" :: r => c := { c with widen := rng r :: c.widen }
+    | "nowiden" :: r => c := { c with noWiden := rng r :: c.noWiden }
     | "frame" :: _ => c := { c with nes := true, frame := true }
     | "case" :: r =>
       -- `case ADDR=v,v ADDR=v`: one entry box, with these cells on top of the common ones
@@ -192,7 +194,7 @@ def parseChecked (txt : String) : Except String C := do
         for w in r do discard (number w 2047)
       | "chaintail" :: r => for w in r do discard (number w 2047)
       | ["chainend", x, y] => discard (number x 255); discard (number y 255)
-      | "splita" :: r | "splity" :: r | "splitvr" :: r | "widen" :: r => rangeArgs r 65535
+      | "splita" :: r | "splity" :: r | "splitvr" :: r | "widen" :: r | "nowiden" :: r => rangeArgs r 65535
       | "splitab" :: a :: b :: r => discard (number a 65535); discard (number b 65535); for w in r do discard (number w 255)
       | "splitc" :: r | "dumpc" :: r =>
         if r.isEmpty then throw "empty cell list"
@@ -246,7 +248,7 @@ def C.cfg (c : C) (rom : UInt16 → UInt8) (g : Global) (track : List (Nat × Na
   { rom, exit := c.exitFn, prot := c.protFn, g,
     track := inR track, splitA := inR c.splitA,
     splitABands := fun a => (c.splitAB.find? fun (lo, hi, _) => lo ≤ a.toNat && a.toNat ≤ hi).elim [] (·.2.2), splitY := inR c.splitY, maxSteps := c.max, maxBoxes := c.maxBoxes, noGrow := c.noGrow, nes := c.nes,
-    frame := c.frame, widenFast := inR c.widen, watch := inR c.watch, assumed := inR c.assumed, pin := inR c.pin, fastTop := c.fastTop, boundWiden := c.boundWiden, order := c.order,
+    frame := c.frame, widenFast := inR c.widen, noWiden := inR c.noWiden, watch := inR c.watch, assumed := inR c.assumed, pin := inR c.pin, fastTop := c.fastTop, boundWiden := c.boundWiden, order := c.order,
     promoteAfter := c.promoteAfter, splitCells := c.splitCells, splitCellsAt := c.splitCellsAt, splitCellsIf := c.splitCellsIf, splitCellBands := c.splitCellBands, splitVia := c.splitVia, splitViaAt := inR c.splitViaAt }
 
 /-- The table a config computes, with its bounds fixed. -/

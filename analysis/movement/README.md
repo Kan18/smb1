@@ -15,7 +15,7 @@ bounds or input sequences.
   replays a found sequence on the C NES model.
 
 From the repository root, with `ROM` and `TAS` set as in
-[the build instructions](../../README.md#reproduce-the-upper-bound):
+[the build instructions](../../README.md#build):
 
 ```sh
 mkdir -p scratch
@@ -24,5 +24,5 @@ scratch/launch_dp "$ROM" "$TAS" 194 60
 ```
 
 The open-ground launch has a separate checked argument in
-[`LaunchRun.lean`](../../lean/Smb/Goal/LaunchRun.lean), which states the
+[`LaunchRun.lean`](https://github.com/Kan18/smb1/blob/48e7b4263e564c1539bc90fb582efe32f6bfd2da/lean/Smb/Goal/LaunchRun.lean), which states the
 conditions needed to turn a movement-model result into a frame bound.
